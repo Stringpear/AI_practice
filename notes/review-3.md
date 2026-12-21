@@ -30,3 +30,37 @@
 
 - `reservations/views.py:51` 휴무 요일 판정, `65-71` 한도 합계, `36-85` 전체 흐름
 - 비교 기준은 `git diff fixed-2`
+
+---
+
+# 두 번째 리뷰 (code-review) — fixed-2 와 지금 커밋 사이
+
+담당 서브에이전트가 `.claude/skills/code-review/SKILL.md`의 절차(Standards · Spec 두 축)를 직접 따라 본 결과다. 명세: `docs/request-3.md` · `docs/rules-3.md` · `harness/CONTRACT-3.md`, 표준: `CLAUDE.md`. `git diff fixed-2 HEAD`(커밋 `b6ab047`)의 `reservations/views.py`(+7/-2)를 봤고, 이 파일(`review-3.md`)은 대상에서 제외했다. 담당은 코드를 읽고 판단했으며 테스트는 직접 돌리지 않았다.
+
+## 결론
+
+필수 수정 없음. Standards · Spec 두 축 모두 통과, 참고만 있다.
+
+## Standards 축
+
+필수 수정: 없음
+
+| 구분 | 파일:줄 | 지적 | 고칠 방법 |
+|---|---|---|---|
+| 참고 | `notes/FEATURE_MAP.md:42` | F-PICKUP-006의 기능 이름이 「같은 시각에 몰린 예약이…」로 남아 있어 수정 뒤 동작(같은 날 합계)과 F-PICKUP-009와 겹쳐 읽힌다. 이 문구는 검증 기준 표의 말이고 baseline에서 고정돼 바꿀 수 없다. | 필수 아님. 매핑 문구를 손볼지는 메인이 판단한다. |
+| 참고(약함) | `reservations/views.py:66-67` | `day_start`/`day_end` 계산이 `status.py`의 날짜 기준과 같은 개념을 따로 구현한다. 결과는 같은 서울 날짜 기준(`TIME_ZONE="Asia/Seoul"`, `USE_TZ=True`)이라 일치한다. | 고치지 않아도 된다. 수정 파일을 하나로 제한했으니 공용 함수로 뽑지 않은 것이 맞다. |
+
+확인한 표준 항목: 수정 파일 범위 안(catalog · templates · harness · 테스트 · seed · docs 변경 없음), 테스트 값에 맞춘 분기나 상수 없음(`weekday()`와 `[day_start, day_start+1일)` 일반 식), 안내 문구 · 판단 순서 · 저장과 알림 그대로, 새 파일이 없어 매핑 유지 규칙에 어긋나지 않음.
+
+## Spec 축
+
+필수 수정: 없음
+
+| 요구사항 | 결과 | 근거 |
+|---|---|---|
+| 요청 「일요일이 월요일 휴무로 나온다」 · RP1 | 해결 | 이전 `strftime("%w")`는 일요일이 0이라 설정(0=월)과 어긋났다. 이제 `weekday()`(월=0)다. E2(월 거절) · E3(일 허용)이 맞다. |
+| 요청 「같은 날 예약이 20개나 잡힌다」 · RP6 | 해결 | 이전에는 `pickup_at`이 정확히 같은 것만 더했다. 이제 그날 전체를 더한다. E8(10+3>12 → 「남은 수량 2개」) · E9(10+2=12 → 허용)가 맞고 경계 `already + quantity > daily_limit`은 유지된다. |
+| 제약 1 · 2 · 3 | 충족 | 우선순위(수량 → 날짜 → 휴무 → 영업시간 → 2시간 → 한도), 성공 시 예약 1 + 알림 1 · 거절 시 저장 없음, 문구와 숫자가 그대로다. 한도 집계는 마지막 `else`에 있어 우선순위가 바뀌지 않는다. |
+| 서울 날짜 경계 | 충족 | `make_aware`(Asia/Seoul)로 자정 단위를 만들어 `status.py`의 집계와 일치한다. |
+
+참고: Asia/Seoul은 일광절약시간이 없어 `make_aware`의 모호 시각 문제는 해당 없다(설정 확인). 범위 밖 변경은 발견하지 못했다.

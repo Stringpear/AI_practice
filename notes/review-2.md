@@ -44,3 +44,40 @@
 - 새 파일 `catalog/pricing.py` 전체
 - `docs/request-2.md` · `docs/rules-2.md` · `harness/CONTRACT-2.md`
 - `notes/FEATURE_MAP.md:30-36`
+
+---
+
+# 두 번째 리뷰 (code-review) — baseline-2 와 fixed-2 사이
+
+담당 서브에이전트가 `.claude/skills/code-review/SKILL.md`의 절차(Standards · Spec 두 축)를 직접 따라 본 결과다. 명세: `docs/request-2.md` · `docs/rules-2.md` · `harness/CONTRACT-2.md`, 표준: `CLAUDE.md`. 바뀐 파일 6개(승인한 수정 파일 4개 + `notes/` 2개)를 봤고, 담당은 `check.py 2`만 직접 돌렸다(`check.py all`은 돌리지 않음).
+
+## 결론
+
+필수 수정 없음. Standards · Spec 두 축 모두 통과, 참고만 있다.
+
+## Standards 축
+
+필수 수정: 없음
+
+| 구분 | 파일:줄 | 지적 | 고칠 방법 |
+|---|---|---|---|
+| 참고 | `catalog/pricing.py:11` | `.get(tier, 0)`은 설정에 없는 등급을 오류 없이 무할인으로 처리한다(이전에는 `KeyError`). 등급은 `set_tier`가 `TIERS`로 걸러 들어오므로 실제 위험은 낮다. (첫 번째 리뷰 참고 2와 같은 지점) | 조치 불필요. 설정 누락을 빨리 드러내려면 `[tier]`로 되돌릴 수 있다. |
+| 참고 | `templates/partials/header_extra.html:11` | `{% load member %}`가 파일 중간 한 줄에 붙었다. 동작 · 화면 구성(제약 4)에는 영향이 없다. | 조치 불필요. 스타일을 맞추려면 파일 맨 위로 옮긴다. |
+| 참고 | `notes/review-2.md` | 첫 번째 리뷰 메모가 범위 안에 들어 있다. `notes/`는 묻지 않고 쓰는 곳이다. | 조치 불필요. |
+
+확인한 표준 항목: 수정 파일 범위 안, 테스트 값에 맞춘 분기 없음(`if not rate`는 P1 때문에 필요), 계산이 `pricing.py` 한 곳으로 모임(중복 · Shotgun Surgery 징후 없음), 안 쓰게 된 `Decimal` · `settings` import 정리, 매핑에 `pricing.py` 「공용」 반영.
+
+## Spec 축
+
+필수 수정: 없음
+
+| 요구사항 | 결과 | 근거 |
+|---|---|---|
+| P1 일반 등급은 정가 | 충족 | `unit_price`가 할인율 0이면 정가를 돌려준다. |
+| P2 · P3 모든 화면에서 같은 값 | 충족 | 상세 · 장바구니 · 주문 · 목록 필터가 같은 `pricing.unit_price`를 쓴다. |
+| P4 배너 할인율은 실제 할인율 | 충족 | `discount_percent`가 `pricing.discount_rate`를 그대로 보인다. |
+| 제약 1 · 2 | 충족 | 설정 읽기는 `pricing.py` 한 곳, 하드코딩 0곳(G2). |
+| 제약 3 · 4 | 충족 | `bakery/settings.py`는 diff에 없고 표시 형식 · 템플릿 구조는 그대로다. |
+| 완료 조건 2 | 충족 | G1 통과(5/5). |
+
+참고: 15%일 때 정가 4,350원은 `4350*85//100 = 3697 → 3,690원`이다(규칙의 용어 절 예시와 같다고 담당이 코드로 확인). 요청 밖 동작 추가는 없다. 추측은 없다고 담당이 밝혔다.
